@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuickShop</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" href="icon.png">
+    <link rel="apple-touch-icon" href="icon.png">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --secondary: #10b981;
+            --bg: #0f172a;
+            --card-bg: #1e293b;
+            --text: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+        }
+
+        body {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-start;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: 'Outfit', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 20px;
+            box-sizing: border-box;
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 28px;
+            padding: 28px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+            width: 100%;
+            max-width: 440px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        h1 {
+            font-size: 2.25rem;
+            margin: 0;
+            background: linear-gradient(to right, #818cf8, #34d399);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            font-weight: 800;
+        }
+
+        /* Tab Navigation */
+        .tabs {
+            display: flex;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 4px;
+            border-radius: 16px;
+            gap: 4px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: none;
+            color: var(--text-muted);
+            font-weight: 600;
+            cursor: pointer;
+            border-radius: 12px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tab-btn.active {
+            background: rgba(255, 255, 255, 0.1);
+            color: var(--text);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        /* List Area */
+        .list-container {
+            min-height: 300px;
+            max-height: 50vh;
+            overflow-y: auto;
+            display: none;
+            flex-direction: column;
+            gap: 12px;
+            padding-right: 4px;
+        }
+
+        .list-container.active {
+            display: flex;
+        }
+
+        /* Custom Scrollbar */
+        .list-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        .list-container::-webkit-scrollbar-thumb {
+            background: rgba(255,255,255,0.1);
+            border-radius: 10px;
+        }
+
+        /* List Items */
+        .item {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            transition: all 0.2s;
+            cursor: pointer;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        .item:active { transform: scale(0.98); }
+
+        .item.completed {
+            opacity: 0.5;
+            text-decoration: line-through;
+        }
+
+        .item-checkbox {
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .item.completed .item-checkbox {
+            background: var(--secondary);
+            border-color: var(--secondary);
+        }
+
+        .item-text {
+            flex-grow: 1;
+            text-align: left;
+            font-size: 1rem;
+        }
+
+        /* Input Controls */
+        .input-area {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .manual-input {
+            display: flex;
+            gap: 8px;
+        }
+
+        input {
+            flex-grow: 1;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: white;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input:focus { border-color: var(--primary); }
+
+        /* Unified Voice Button */
+        /* Smart Suggestions */
+        .suggestions {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding: 8px 4px;
+            scrollbar-width: none;
+            margin-bottom: -10px;
+        }
+        .suggestions::-webkit-scrollbar { display: none; }
+        .suggestion-chip {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            padding: 8px 16px;
+            font-size: 0.85rem;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .suggestion-chip:hover {
+            background: rgba(255, 255, 255, 0.1);
+            border-color: var(--primary);
+        }
+
+        .voice-btn {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: var(--primary);
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            cursor: pointer;
+            margin: 0 auto;
+            position: relative;
+            box-shadow: 0 10px 25px rgba(99, 102, 241, 0.4);
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .voice-btn:hover { transform: scale(1.05); }
+        .voice-btn:active { transform: scale(0.95); }
+
+        .voice-btn.listening {
+            background: var(--danger);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(239, 68, 68, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Empty state */
+        .empty-state {
+            color: var(--text-muted);
+            padding: 40px 0;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="glass-card">
+        <h1>QuickShop</h1>
+
+        <!-- Tab Switching -->
+        <div class="tabs">
+            <button class="tab-btn active" id="shoppingTabBtn" onclick="switchTab('shopping')">🛒 Shopping</button>
+            <button class="tab-btn" id="remindersTabBtn" onclick="switchTab('reminders')">🔔 Reminders</button>
+        </div>
+
+        <!-- Shopping List Content -->
+        <div id="shoppingContainer" class="list-container active">
+            <!-- Items injected here -->
+            <div class="empty-state">List is empty. Try saying "Add bread"!</div>
+        </div>
+
+        <!-- Reminders List Content -->
+        <div id="remindersContainer" class="list-container">
+            <!-- Reminders injected here -->
+            <div class="empty-state">No reminders set. Say "Remind me in 10 mins"!</div>
+        </div>
+
+        <!-- Universal Entry Area -->
+        <div class="input-area">
+            <div id="suggestions" class="suggestions">
+                <!-- Suggestions injected here -->
+            </div>
+
+            <div class="manual-input">
+                <input type="text" id="manualInput" placeholder="Type here or use voice...">
+                <button class="btn tab-btn active" style="flex: 0 0 60px; padding: 0;" onclick="handleManualSubmit()">➕</button>
+            </div>
+            
+            <button id="voiceBtn" class="voice-btn">
+                <span>🎙️</span>
+            </button>
+            <div id="listenStatus" style="font-size: 0.75rem; color: var(--text-muted); height: 1em;"></div>
+        </div>
+    </div>
+
+    <script>
+        // --- Database Logic (IndexedDB) ---
+        let db;
+        const DB_NAME = 'QuickShopDB';
+        const DB_VERSION = 1;
+
+        async function initDB() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open(DB_NAME, DB_VERSION);
+                request.onupgradeneeded = (e) => {
+                    const db = e.target.result;
+                    if (!db.objectStoreNames.contains('shopping')) {
+                        db.createObjectStore('shopping', { keyPath: 'id' });
+                    }
+                    if (!db.objectStoreNames.contains('reminders')) {
+                        db.createObjectStore('reminders', { keyPath: 'id' });
+                    }
+                    if (!db.objectStoreNames.contains('frequency')) {
+                        db.createObjectStore('frequency', { keyPath: 'name' });
+                    }
+                };
+                request.onsuccess = (e) => {
+                    db = e.target.result;
+                    resolve(db);
+                };
+                request.onerror = (e) => reject(e.target.error);
+            });
+        }
+
+        async function getAll(storeName) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readonly');
+                const store = tx.objectStore(storeName);
+                const request = store.getAll();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function save(storeName, item) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const request = store.put(item);
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        async function remove(storeName, id) {
+            return new Promise((resolve, reject) => {
+                const tx = db.transaction(storeName, 'readwrite');
+                const store = tx.objectStore(storeName);
+                const request = store.delete(id);
+                request.onsuccess = () => resolve();
+                request.onerror = () => reject(request.error);
+            });
+        }
+
+        // --- State & App Logic ---
+        let activeTab = 'shopping';
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            await initDB();
+            renderAll();
+            
+            // Web Speech API check
+            if (!('webkitSpeechRecognition' in window)) {
+                document.getElementById('listenStatus').innerText = "Dictation not supported here.";
+            }
+
+            // PWA / Notifications
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('sw.js');
+            }
+
+            if ('Notification' in window && Notification.permission !== 'granted') {
+                Notification.requestPermission();
+            }
+
+            // Start reminder watcher
+            setInterval(checkReminders, 10000); // Check every 10s
+        });
+
+        async function checkReminders() {
+            if (!('Notification' in window) || Notification.permission !== 'granted') return;
+            
+            const now = Date.now();
+            const reminders = await getAll('reminders');
+            
+            for (let r of reminders) {
+                // If due within the last minute and not yet notified
+                if (r.due <= now && !r.notified) {
+                    new Notification("QuickShop Reminder", {
+                        body: r.text,
+                        icon: 'icon.png',
+                        vibrate: [200, 100, 200]
+                    });
+                    r.notified = true;
+                    await save('reminders', r);
+                    renderReminders();
+                }
+            }
+        }
+
+        async function renderAll() {
+            renderShopping();
+            renderReminders();
+            renderSuggestions();
+        }
+
+        async function renderSuggestions() {
+            const container = document.getElementById('suggestions');
+            const freqs = await getAll('frequency');
+            
+            // Get top 5 most used items
+            const top = freqs.sort((a, b) => b.count - a.count).slice(0, 5);
+            
+            if (top.length === 0) {
+                container.style.display = 'none';
+                return;
+            }
+
+            container.style.display = 'flex';
+            container.innerHTML = '';
+            top.forEach(f => {
+                const chip = document.createElement('div');
+                chip.className = 'suggestion-chip';
+                chip.innerText = `+ ${capitalize(f.name)}`;
+                chip.onclick = () => {
+                    addItem('shopping', { name: capitalize(f.name), completed: false });
+                    trackFrequency(f.name);
+                };
+                container.appendChild(chip);
+            });
+        }
+
+        async function renderShopping() {
+            const container = document.getElementById('shoppingContainer');
+            const items = await getAll('shopping');
+            
+            if (items.length === 0) {
+                container.innerHTML = '<div class="empty-state">List is empty. Try saying "Add bread"!</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            items.sort((a, b) => a.completed - b.completed || b.date - a.date)
+                 .forEach(item => {
+                const div = document.createElement('div');
+                div.className = `item ${item.completed ? 'completed' : ''}`;
+                div.onclick = () => toggleItem(item);
+                div.innerHTML = `
+                    <div class="item-checkbox"></div>
+                    <div class="item-text">${item.name}</div>
+                    <button class="btn" style="padding: 4px 8px; font-size: 0.7rem; background: rgba(239, 68, 68, 0.1); color: #ef4444;" onclick="event.stopPropagation(); deleteItem('shopping', '${item.id}')">🗑️</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function renderReminders() {
+            const container = document.getElementById('remindersContainer');
+            const items = await getAll('reminders');
+            
+            if (items.length === 0) {
+                container.innerHTML = '<div class="empty-state">No reminders set. Say "Remind me in 10 mins"!</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            items.sort((a, b) => a.due - b.due).forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'item';
+                const timeStr = new Date(item.due).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                div.innerHTML = `
+                    <div class="item-checkbox" style="border-radius: 50%; border-color: var(--primary);">🔔</div>
+                    <div class="item-text">${item.text} <small style="display:block; color: var(--text-muted);">${timeStr}</small></div>
+                    <button class="btn" style="padding: 4px 8px; font-size: 0.7rem; background: rgba(239, 68, 68, 0.1); color: #ef4444;" onclick="event.stopPropagation(); deleteItem('reminders', '${item.id}')">🗑️</button>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        async function toggleItem(item) {
+            item.completed = !item.completed;
+            await save('shopping', item);
+            
+            if (item.completed && window.navigator && window.navigator.vibrate) {
+                window.navigator.vibrate(30);
+            }
+            renderShopping();
+        }
+
+        async function deleteItem(store, id) {
+            await remove(store, id);
+            renderAll();
+        }
+
+        async function addItem(store, data) {
+            await save(store, {
+                id: Date.now().toString(),
+                date: Date.now(),
+                ...data
+            });
+            renderAll();
+            
+            // Haptic feedback for added items
+            if (window.navigator && window.navigator.vibrate) {
+                window.navigator.vibrate(20);
+            }
+        }
+
+        // --- Tab Logic ---
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.list-container').forEach(cont => cont.classList.remove('active'));
+            
+            document.getElementById(`${tab}TabBtn`).classList.add('active');
+            document.getElementById(`${tab}Container`).classList.add('active');
+        }
+
+        // --- Manual Submit ---
+        function handleManualSubmit() {
+            const input = document.getElementById('manualInput');
+            const val = input.value.trim();
+            if (!val) return;
+            
+            if (activeTab === 'shopping') {
+                addItem('shopping', { name: val, completed: false });
+            } else {
+                addItem('reminders', { text: val, due: Date.now() + 600000 });
+            }
+            input.value = '';
+        }
+
+        const voiceBtn = document.getElementById('voiceBtn');
+        const status = document.getElementById('listenStatus');
+        let recognition;
+
+        if ('webkitSpeechRecognition' in window) {
+            recognition = new webkitSpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+
+            recognition.onstart = () => {
+                voiceBtn.classList.add('listening');
+                status.innerText = "Listening...";
+                if (window.navigator.vibrate) window.navigator.vibrate(50);
+            };
+
+            recognition.onresult = (event) => {
+                const text = event.results[0][0].transcript;
+                status.innerText = `"${text}"`;
+                handleVoiceCommand(text);
+            };
+
+            recognition.onerror = (e) => {
+                console.error('Speech error', e);
+                stopListening();
+                status.innerText = "Error picking up voice.";
+            };
+
+            recognition.onend = () => stopListening();
+        }
+
+        voiceBtn.onclick = () => {
+            if (voiceBtn.classList.contains('listening')) stopListening();
+            else startListening();
+        };
+
+        function startListening() {
+            if (!recognition) return;
+            recognition.start();
+        }
+
+        function stopListening() {
+            if (recognition) recognition.stop();
+            voiceBtn.classList.remove('listening');
+            setTimeout(() => { if (!voiceBtn.classList.contains('listening')) status.innerText = ""; }, 3000);
+        }
+
+        // --- Intelligence Layer (Parsing) ---
+        async function handleVoiceCommand(text) {
+            const lower = text.toLowerCase();
+            
+            // 1. Check for Reminder keywords
+            const timeKeywords = ['remind', 'at ', 'in ', 'pm', 'am', 'minutes', 'hours', 'mins'];
+            const isReminder = timeKeywords.some(k => lower.includes(k));
+
+            if (isReminder) {
+                const parsed = parseReminder(lower);
+                if (parsed) {
+                    await addItem('reminders', { text: parsed.text, due: parsed.due });
+                    switchTab('reminders');
+                } else {
+                    status.innerText = "Could not parse time. Try 'Remind me in 10 mins'.";
+                }
+            } else {
+                // 2. Shopping Logic (with batching)
+                let cleanText = lower.replace(/^add /, '').replace(/ to (the )?shopping list$/, '');
+                const items = cleanText.split(/ and |,/);
+                
+                for (let rawItem of items) {
+                    const itemName = rawItem.trim();
+                    if (itemName) {
+                        await addItem('shopping', { name: itemName, completed: false });
+                        await trackFrequency(itemName);
+                    }
+                }
+                switchTab('shopping');
+            }
+        }
+
+        function parseReminder(text) {
+            let reminderText = text.replace(/^remind me to /, '').replace(/^remind me /, '');
+            let due = Date.now();
+
+            // Detect "in X minutes/hours"
+            const inMatch = text.match(/in (\d+) (minute|min|hour|hr)s?/);
+            if (inMatch) {
+                const val = parseInt(inMatch[1]);
+                const unit = inMatch[2];
+                const multiplier = (unit.startsWith('hour') || unit.startsWith('hr')) ? 3600000 : 60000;
+                due += (val * multiplier);
+                reminderText = reminderText.replace(inMatch[0], '').trim();
+                return { text: capitalize(reminderText), due };
+            }
+
+            // Detect "at X:XX" or "at X"
+            const atMatch = text.match(/at (\d+)(:(\d+))?\s*(pm|am)?/);
+            if (atMatch) {
+                const now = new Date();
+                let hrs = parseInt(atMatch[1]);
+                const mins = atMatch[3] ? parseInt(atMatch[3]) : 0;
+                const ampm = atMatch[4];
+
+                if (ampm === 'pm' && hrs < 12) hrs += 12;
+                if (ampm === 'am' && hrs === 12) hrs = 0;
+
+                const target = new Date();
+                target.setHours(hrs, mins, 0, 0);
+                
+                // If the time is in the past, assume it's for tomorrow
+                if (target < now) target.setDate(target.getDate() + 1);
+                
+                reminderText = reminderText.replace(atMatch[0], '').trim();
+                return { text: capitalize(reminderText), due: target.getTime() };
+            }
+
+            return null;
+        }
+
+        async function trackFrequency(name) {
+            const entry = (await getAll('frequency')).find(f => f.name === name.toLowerCase()) || { name: name.toLowerCase(), count: 0 };
+            entry.count++;
+            entry.last_used = Date.now();
+            await save('frequency', entry);
+        }
+
+        function capitalize(s) {
+            return s.charAt(0).toUpperCase() + s.slice(1);
+        }
+    </script>
+</body>
+</html>
