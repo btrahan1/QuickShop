@@ -386,13 +386,26 @@
             const reminders = await getAll('reminders');
             
             for (let r of reminders) {
-                // If due within the last minute and not yet notified
+                // If due and not yet notified
                 if (r.due <= now && !r.notified) {
-                    new Notification("QuickShop Reminder", {
+                    const options = {
                         body: r.text,
                         icon: 'icon.png',
-                        vibrate: [200, 100, 200]
-                    });
+                        badge: 'icon.png',
+                        vibrate: [200, 100, 200],
+                        tag: 'reminder-' + r.id, // Prevent duplicate alerts
+                        renotify: true,
+                        data: { id: r.id }
+                    };
+
+                    // Use Service Worker for better background reliability
+                    if ('serviceWorker' in navigator) {
+                        const reg = await navigator.serviceWorker.ready;
+                        reg.showNotification("QuickShop Reminder", options);
+                    } else {
+                        new Notification("QuickShop Reminder", options);
+                    }
+
                     r.notified = true;
                     await save('reminders', r);
                     renderReminders();
